@@ -1,0 +1,733 @@
+# Movie App - Cursor Rules
+
+## Project Overview
+This is a React TypeScript movie discovery app using TMDB API, built with Vite, Tailwind CSS, and Framer Motion. We're currently developing a watchlist feature as the next major enhancement.
+
+## Tech Stack
+- **Frontend**: React 18 + TypeScript
+- **Styling**: Tailwind CSS + CSS modules
+- **Build**: Vite (not Create React App)
+- **State**: Redux Toolkit Query + React Context
+- **Routing**: React Router v6
+- **Animation**: Framer Motion
+- **Icons**: React Icons
+- **API**: TMDB (The Movie Database)
+
+## Code Style & Conventions
+
+### TypeScript
+- Always use TypeScript interfaces over types for object shapes
+- Prefer explicit return types for functions
+- Use strict mode settings
+- Import types separately: `import type { ComponentProps } from 'react'`
+
+### React Patterns
+- Use functional components with hooks (no class components)
+- Prefer custom hooks for complex logic
+- Use React.memo for performance optimization when needed
+- Destructure props in function parameters
+- Use descriptive component names (PascalCase)
+
+### File Organization
+```
+src/
+├── components/          # Reusable UI components
+├── pages/              # Route-level components
+├── hooks/              # Custom React hooks
+├── context/            # React Context providers
+├── services/           # API services & external calls
+├── utils/              # Utility functions
+├── constants/          # App constants & configurations
+├── types/              # TypeScript type definitions
+├── styles/             # Shared styles & Tailwind utilities
+└── assets/             # Static assets
+```
+
+### Component Structure
+```typescript
+// Component file template
+import { useState, useEffect } from 'react';
+import type { ComponentProps } from './types';
+
+interface Props extends ComponentProps {
+  // Component-specific props
+}
+
+const ComponentName: React.FC<Props> = ({ 
+  prop1, 
+  prop2,
+  ...otherProps 
+}) => {
+  // Hooks first
+  const [state, setState] = useState();
+  
+  // Event handlers
+  const handleClick = () => {
+    // Handle logic
+  };
+
+  // Render
+  return (
+    <div className="tailwind-classes">
+      {/* JSX content */}
+    </div>
+  );
+};
+
+export default ComponentName;
+```
+
+## Watchlist Feature Guidelines
+
+### State Management
+- Use React Context for watchlist state (not Redux for this feature)
+- Create `WatchlistContext` with `useWatchlist` hook
+- Implement localStorage persistence
+- Handle loading/error states gracefully
+
+### Data Models
+```typescript
+interface WatchlistItem {
+  id: number;
+  type: 'movie' | 'tv';
+  title: string;
+  name?: string;
+  poster_path: string;
+  release_date?: string;
+  first_air_date?: string;
+  dateAdded: string;
+}
+```
+
+### Component Naming
+- `WatchlistButton` - Add/remove toggle button
+- `WatchlistIcon` - Heart/bookmark icon
+- `WatchlistPage` - Main watchlist view
+- `WatchlistGrid` - Items grid layout
+- `WatchlistItem` - Individual item component
+
+### Integration Points
+- Add to existing `MovieCard` components
+- Integrate with `Detail` page
+- Update navigation in `constants/index.ts`
+- Add route to `App.tsx`
+
+## Styling Guidelines
+
+### Tailwind CSS
+- Use existing color scheme (red primary: `#ff0000`)
+- Follow mobile-first responsive design
+- Reuse existing spacing/sizing patterns from codebase
+- Use dark mode classes: `dark:text-gray-300`
+
+### Component Styling Patterns
+```typescript
+// Use existing style utilities
+import { maxWidth, paragraph, mainHeading } from '@/styles';
+
+// Combine with cn utility
+import { cn } from '@/utils/helper';
+
+const classes = cn(
+  'base-classes',
+  condition && 'conditional-classes',
+  className // Allow prop overrides
+);
+```
+
+### Animation Guidelines
+- Use Framer Motion for complex animations
+- Keep animations subtle and performant
+- Use existing motion variants where possible
+- Consider reduced-motion preferences
+
+## API & Data Handling
+
+### TMDB API Patterns
+- Use existing `tmdbApi` from RTK Query
+- Handle both movies (`title`) and TV shows (`name`)
+- Always check for `poster_path` existence
+- Use proper error boundaries for API failures
+
+### LocalStorage Patterns
+```typescript
+// Always check availability
+const isStorageAvailable = () => {
+  try {
+    return typeof localStorage !== 'undefined';
+  } catch {
+    return false;
+  }
+};
+
+// Handle JSON errors gracefully
+const getStoredData = <T>(key: string): T | null => {
+  try {
+    const data = localStorage.getItem(key);
+    return data ? JSON.parse(data) : null;
+  } catch {
+    return null;
+  }
+};
+```
+
+## Testing Requirements
+
+### Test Structure
+- Unit tests for utilities and hooks
+- Component tests with React Testing Library
+- Integration tests for user flows
+- Mock localStorage in tests
+
+### Test Naming
+```typescript
+describe('WatchlistFeature', () => {
+  describe('Adding Items', () => {
+    it('should add movie to watchlist');
+    it('should prevent duplicate entries');
+  });
+});
+```
+
+## Performance Guidelines
+
+### Optimization Strategies
+- Lazy load the watchlist page
+- Use React.memo for list items
+- Debounce rapid user actions
+- Implement virtual scrolling for large lists (50+ items)
+
+### Bundle Size
+- Avoid new dependencies unless absolutely necessary
+- Use existing libraries (React Icons, Framer Motion)
+- Code-split new features
+
+## Error Handling
+
+### Error Boundaries
+- Implement error boundaries for new components
+- Provide graceful fallbacks
+- Log errors appropriately
+
+### User-Friendly Messages
+- Toast notifications for success/error feedback
+- Clear error states with retry options
+- Helpful empty states
+
+## Accessibility
+
+### Requirements
+- ARIA labels for interactive elements
+- Keyboard navigation support
+- Screen reader compatibility
+- Focus management
+- Color contrast compliance
+
+### Implementation
+```typescript
+<button
+  aria-label={isInWatchlist ? 'Remove from watchlist' : 'Add to watchlist'}
+  onClick={handleToggle}
+>
+  <HeartIcon aria-hidden="true" />
+</button>
+```
+
+## Development Workflow & Best Practices
+
+### Test-Driven Development
+- **Write tests first** for new functionality
+- **Test each component** before moving to the next step
+- **Follow the testing pyramid**: Unit tests → Integration tests → E2E tests
+- **Mock external dependencies** (localStorage, APIs) in tests
+- **Test edge cases** and error conditions
+
+### Testing Strategy by Development Phase
+```typescript
+// Phase 1: Unit Tests (Write these first)
+describe('useWatchlist Hook', () => {
+  it('should add item to watchlist');
+  it('should remove item from watchlist');
+  it('should prevent duplicate additions');
+  it('should handle storage errors gracefully');
+});
+
+// Phase 2: Component Tests
+describe('WatchlistButton', () => {
+  it('should toggle watchlist state on click');
+  it('should show correct icon for watchlist status');
+  it('should be accessible with keyboard navigation');
+});
+
+// Phase 3: Integration Tests
+describe('Watchlist Integration', () => {
+  it('should persist data across page refreshes');
+  it('should update UI when items are added/removed');
+});
+```
+
+### Commit Message Standards
+Follow conventional commits for clear history and automated tooling:
+
+```
+feat(watchlist): add WatchlistButton component with heart icon
+fix(watchlist): handle localStorage unavailable gracefully
+test(watchlist): add unit tests for useWatchlist hook
+docs(watchlist): update README with watchlist feature
+refactor(watchlist): extract storage logic to separate utility
+style(watchlist): improve responsive design for mobile devices
+perf(watchlist): memoize expensive watchlist operations
+```
+
+**Commit Structure:**
+```
+<type>(<scope>): <description>
+
+[optional body]
+
+[optional footer]
+```
+
+**Types:**
+- `feat`: New feature
+- `fix`: Bug fix
+- `docs`: Documentation changes
+- `style`: Formatting, missing semicolons, etc.
+- `refactor`: Code change that neither fixes a bug nor adds a feature
+- `test`: Adding missing tests
+- `perf`: Performance improvement
+- `chore`: Changes to build process or auxiliary tools
+
+### Branch Strategy
+- **Main branch**: `main` (always deployable)
+- **Feature branches**: `feature/watchlist-<specific-task>`
+  - `feature/watchlist-context`
+  - `feature/watchlist-button`
+  - `feature/watchlist-page`
+  - `feature/watchlist-integration`
+- **Bug fixes**: `fix/watchlist-<issue-description>`
+- **Hotfixes**: `hotfix/critical-issue-description`
+
+### Code Quality Standards
+
+#### Before Every Commit
+1. **Run TypeScript check**: `npm run type-check` (if available)
+2. **Run all tests**: Tests must pass
+3. **Run linter**: Fix all linting errors
+4. **Check bundle size**: Verify no significant increase
+5. **Test manually**: Verify feature works as expected
+
+#### Code Review Checklist
+- [ ] **Tests written** and passing for new functionality
+- [ ] **TypeScript** errors resolved, proper typing used
+- [ ] **Performance** impact assessed and optimized
+- [ ] **Accessibility** requirements met (ARIA, keyboard nav)
+- [ ] **Responsive design** works on mobile/tablet/desktop
+- [ ] **Error handling** implemented for edge cases
+- [ ] **Loading states** implemented where appropriate
+- [ ] **Code follows existing patterns** in the codebase
+- [ ] **No breaking changes** to existing functionality
+- [ ] **Documentation** updated if needed
+
+### Following Existing Patterns
+
+#### Pattern Discovery Process
+Before writing new code, always:
+
+1. **Search for similar functionality** in the existing codebase
+```bash
+# Find similar patterns
+grep -r "useState" src/components/
+grep -r "useEffect" src/hooks/
+grep -r "localStorage" src/utils/
+```
+
+2. **Study existing components** with similar functionality
+3. **Reuse existing utilities** and helper functions
+4. **Match existing styling patterns** and responsive breakpoints
+5. **Follow existing error handling** approaches
+
+#### Code Consistency Rules
+- **Import order**: React → External libs → Internal imports
+- **Component structure**: Props interface → Component → Export
+- **State management**: Follow existing patterns (Context vs Redux)
+- **Error handling**: Use existing Error component and patterns
+- **Loading states**: Use existing Loader component
+- **Styling**: Use existing Tailwind utility classes and `cn()` helper
+
+#### Integration Pattern Examples
+```typescript
+// Follow existing MovieCard pattern
+const WatchlistButton: React.FC<WatchlistButtonProps> = ({ movie, category }) => {
+  // Same prop destructuring pattern as MovieCard
+  const { id, title, name, poster_path } = movie;
+  
+  // Use existing hook patterns
+  const { addToWatchlist, isInWatchlist } = useWatchlist();
+  
+  // Follow existing event handler naming
+  const handleWatchlistToggle = () => {
+    // Implementation
+  };
+
+  // Use existing className patterns with cn()
+  const buttonClasses = cn(
+    'existing-base-classes',
+    isInWatchlist && 'active-state-classes'
+  );
+};
+```
+
+### Incremental Development Process
+
+#### Step-by-Step Development
+1. **Write failing test** for the feature
+2. **Implement minimum code** to pass the test
+3. **Refactor** while keeping tests green
+4. **Add integration tests** if needed
+5. **Manual testing** in browser
+6. **Commit with descriptive message**
+7. **Repeat** for next small feature
+
+#### Development Checkpoints
+After each major component:
+- [ ] Unit tests written and passing
+- [ ] Component renders without errors
+- [ ] Integration with existing code tested
+- [ ] Responsive design verified
+- [ ] Accessibility tested
+- [ ] Performance impact assessed
+- [ ] Code committed with good message
+
+### Debugging & Maintenance
+
+#### Debugging Practices
+- **Use React Developer Tools** for component debugging
+- **Console.log strategically** but remove before commit
+- **Use TypeScript strict mode** to catch errors early
+- **Test error boundaries** and fallback states
+- **Verify localStorage** behavior in different browsers
+
+#### Maintenance Practices
+- **Regular dependency updates** (but test thoroughly)
+- **Monitor bundle size** with each change
+- **Keep documentation updated** as features evolve
+- **Clean up unused code** and imports regularly
+- **Refactor** when patterns become repetitive
+
+### Performance & Quality Gates
+
+#### Performance Benchmarks
+- **Initial page load**: <3 seconds
+- **Watchlist operations**: <100ms
+- **Bundle size increase**: <20KB per feature
+- **Memory usage**: No memory leaks
+- **Render performance**: <16ms per frame
+
+#### Quality Metrics
+- **Test coverage**: >80% for new code
+- **TypeScript**: Zero `any` types in production code
+- **Accessibility**: WCAG 2.1 AA compliance
+- **Performance**: Lighthouse score >90
+- **Browser support**: Chrome, Firefox, Safari, Edge (latest 2 versions)
+
+## Import Patterns
+
+### Absolute Imports
+```typescript
+// Use @ alias for src/
+import { useWatchlist } from '@/hooks';
+import { WatchlistButton } from '@/components/Watchlist';
+import type { WatchlistItem } from '@/types/watchlist';
+```
+
+### External Libraries
+```typescript
+// Group imports logically
+import { useState, useEffect } from 'react';
+import { motion as m } from 'framer-motion';
+import { AiOutlineHeart } from 'react-icons/ai';
+
+// Internal imports last
+import { useWatchlist } from '@/hooks';
+```
+
+## Common Patterns to Follow
+
+### Existing Code Conventions Discovery
+Before implementing any feature, study these existing patterns:
+
+#### Component Patterns
+```typescript
+// Study existing components like MovieCard, Section, Detail
+// Follow their prop interfaces, state management, and styling patterns
+
+// Example: MovieCard component pattern analysis
+const ExistingPattern = {
+  props: 'movie object + category string',
+  styling: 'Tailwind classes with responsive prefixes',
+  interactions: 'Click handlers with navigation',
+  loading: 'Skeleton states with React Loading Skeleton',
+  errors: 'Error component for failed states'
+};
+```
+
+#### Hook Patterns  
+```typescript
+// Study existing hooks like useMotion, and API hooks
+// Follow their naming conventions, return types, and error handling
+
+// Pattern: Custom hooks return objects with descriptive names
+const useWatchlist = () => ({
+  items: [], // descriptive naming
+  isLoading: false, // boolean states with 'is' prefix  
+  error: null, // null for no error state
+  addToWatchlist: () => {}, // verb-based action names
+  removeFromWatchlist: () => {} // consistent naming pattern
+});
+```
+
+#### Styling Patterns
+```typescript
+// Study existing style utilities in src/styles/
+import { maxWidth, paragraph, mainHeading } from '@/styles';
+
+// Follow existing responsive patterns
+const responsiveClasses = "lg:text-xl md:text-lg sm:text-base text-sm";
+
+// Use existing color scheme
+const colorClasses = "bg-[#ff0000] text-gray-50 dark:text-gray-300";
+
+// Follow existing spacing patterns
+const spacingClasses = "lg:gap-6 md:gap-5 sm:gap-4 gap-3";
+```
+
+#### API Integration Patterns
+```typescript
+// Follow existing TMDB API patterns in services/TMDB.ts
+// Use RTK Query for external API calls
+// Handle loading, error, and success states consistently
+
+// Pattern: RTK Query hook usage
+const { data, isLoading, isError } = useGetShowsQuery({
+  category: 'movie',
+  type: 'popular'
+});
+
+// Pattern: Error handling
+if (isError) {
+  return <Error error="Unable to fetch movies!" />;
+}
+```
+
+### Code Consistency Rules
+
+#### File Naming & Organization
+- **Components**: PascalCase (e.g., `WatchlistButton.tsx`)
+- **Hooks**: camelCase with 'use' prefix (e.g., `useWatchlist.ts`)
+- **Utils**: camelCase (e.g., `watchlistStorage.ts`)
+- **Types**: camelCase (e.g., `watchlist.ts`)
+- **Constants**: camelCase (e.g., `watchlistConstants.ts`)
+
+#### Import Organization (Mandatory Order)
+```typescript
+// 1. React imports first
+import { useState, useEffect } from 'react';
+import type { ReactNode } from 'react';
+
+// 2. External library imports  
+import { m } from 'framer-motion';
+import { AiOutlineHeart } from 'react-icons/ai';
+
+// 3. Internal imports (using @ alias)
+import { useWatchlist } from '@/hooks';
+import { cn } from '@/utils/helper';
+import type { WatchlistItem } from '@/types/watchlist';
+```
+
+#### Component Structure (Mandatory Template)
+```typescript
+// File: src/components/Watchlist/WatchlistButton.tsx
+import { useState } from 'react';
+import type { ReactNode } from 'react';
+import { AiOutlineHeart, AiFillHeart } from 'react-icons/ai';
+
+import { useWatchlist } from '@/hooks';
+import { cn } from '@/utils/helper';
+import type { Movie } from '@/types';
+
+// 1. Props interface (always define explicitly)
+interface WatchlistButtonProps {
+  movie: Movie;
+  category: 'movie' | 'tv';
+  variant?: 'icon' | 'button';
+  size?: 'sm' | 'md' | 'lg';
+  className?: string;
+}
+
+// 2. Component implementation
+const WatchlistButton: React.FC<WatchlistButtonProps> = ({
+  movie,
+  category,
+  variant = 'icon',
+  size = 'md',
+  className
+}) => {
+  // 3. Hooks (useState, useEffect, custom hooks)
+  const { addToWatchlist, removeFromWatchlist, isInWatchlist } = useWatchlist();
+  const [isLoading, setIsLoading] = useState(false);
+
+  // 4. Computed values
+  const isInList = isInWatchlist(movie.id, category);
+  
+  // 5. Event handlers
+  const handleToggle = async () => {
+    setIsLoading(true);
+    try {
+      if (isInList) {
+        await removeFromWatchlist(movie.id, category);
+      } else {
+        await addToWatchlist({ ...movie, type: category, dateAdded: new Date().toISOString() });
+      }
+    } catch (error) {
+      console.error('Watchlist operation failed:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 6. Conditional styling with cn() utility
+  const buttonClasses = cn(
+    'transition-all duration-300 hover:scale-110',
+    size === 'sm' && 'w-6 h-6',
+    size === 'md' && 'w-8 h-8', 
+    size === 'lg' && 'w-10 h-10',
+    isLoading && 'opacity-50 pointer-events-none',
+    className
+  );
+
+  // 7. Render JSX
+  return (
+    <button
+      type="button"
+      onClick={handleToggle}
+      disabled={isLoading}
+      aria-label={isInList ? 'Remove from watchlist' : 'Add to watchlist'}
+      className={buttonClasses}
+    >
+      {isInList ? (
+        <AiFillHeart className="text-red-500" aria-hidden="true" />
+      ) : (
+        <AiOutlineHeart className="text-gray-400 hover:text-red-500" aria-hidden="true" />
+      )}
+    </button>
+  );
+};
+
+// 8. Default export
+export default WatchlistButton;
+```
+
+### Integration Consistency Rules
+
+#### Adding to Existing Components
+```typescript
+// When integrating with existing MovieCard component
+// DON'T: Modify the existing component structure
+// DO: Add props and maintain existing patterns
+
+// Example: Adding watchlist to MovieCard
+const MovieCard = ({ movie, category, className }) => {
+  return (
+    <div className="existing-movie-card-classes">
+      {/* Existing content */}
+      
+      {/* Add watchlist button in consistent position */}
+      <WatchlistButton 
+        movie={movie}
+        category={category}
+        variant="icon"
+        size="sm"
+        className="absolute top-2 right-2" // Follow existing positioning patterns
+      />
+    </div>
+  );
+};
+```
+
+#### Navigation Integration
+```typescript
+// Follow existing navigation patterns in constants/index.ts
+export const navLinks: INavLink[] = [
+  // ... existing links (don't modify)
+  {
+    title: "my watchlist", // lowercase, consistent with existing
+    path: "/watchlist",
+    icon: MdBookmark, // use React Icons like existing
+  },
+];
+```
+
+### Don't Break Existing Functionality
+
+#### Backward Compatibility Rules
+- **Never modify existing prop interfaces** without migration strategy
+- **Don't change existing component APIs** that other components depend on
+- **Don't alter existing routing patterns** (paths, parameters)
+- **Don't modify existing state management** for features that work
+- **Don't change existing styling classes** used by multiple components
+
+#### Safe Integration Practices
+```typescript
+// GOOD: Extend existing interfaces
+interface ExtendedMovieCardProps extends MovieCardProps {
+  showWatchlistButton?: boolean; // optional, defaults to existing behavior
+}
+
+// BAD: Change existing interfaces
+interface MovieCardProps {
+  movie: Movie;
+  category: string;
+  watchlistButton: boolean; // This breaks existing usage
+}
+
+// GOOD: Add optional features
+const MovieCard = ({ showWatchlistButton = false, ...existingProps }) => {
+  // Existing functionality unchanged
+  return (
+    <div>
+      {/* Existing JSX */}
+      {showWatchlistButton && <WatchlistButton />}
+    </div>
+  );
+};
+```
+
+#### Testing Integration Points
+```typescript
+// Always test that existing functionality still works
+describe('MovieCard Integration', () => {
+  it('should render existing MovieCard without watchlist feature', () => {
+    // Test original functionality is unchanged
+  });
+  
+  it('should optionally show watchlist button when enabled', () => {
+    // Test new functionality doesn't break old
+  });
+});
+```
+
+## Deployment Considerations
+
+### Build Optimization
+- Ensure Vite build succeeds
+- Check bundle analyzer for size impact
+- Verify all assets load correctly
+- Test in production mode
+
+### Environment Variables
+- Use existing `.env` pattern
+- Don't expose sensitive data
+- Document any new env vars needed
+
+This cursor rule should guide development while maintaining consistency with the existing codebase and ensuring the watchlist feature integrates seamlessly. 

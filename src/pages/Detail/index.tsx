@@ -4,6 +4,7 @@ import { useParams } from "react-router-dom";
 
 import { Poster, Loader, Error, Section } from "@/common";
 import { Casts, Videos, Genre } from "./components";
+import { WatchlistButton } from "@/components/Watchlist";
 
 import { useGetShowQuery } from "@/services/TMDB";
 import { useMotion } from "@/hooks/useMotion";
@@ -81,6 +82,21 @@ const Detail = () => {
             >
               {title || name}
             </m.h2>
+
+            <m.div variants={fadeDown} className="flex items-center gap-4 will-change-transform motion-reduce:transform-none">
+              <WatchlistButton
+                movie={{
+                  id: Number(id),
+                  title: title,
+                  name: name,
+                  poster_path: posterPath
+                }}
+                category={category as 'movie' | 'tv'}
+                variant="button"
+                size="lg"
+                showLabel={true}
+              />
+            </m.div>
 
             <m.ul
               variants={fadeDown}
